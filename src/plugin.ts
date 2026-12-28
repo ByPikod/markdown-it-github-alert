@@ -79,32 +79,29 @@ export function alertPlugin (md: MarkdownIt): void {
     ): boolean => {
       // We gotta call the actual blockquote function first
       // to check if it is a blockquote or not
+      const i = state.tokens.length
       const result = actualBlockquote(state, startLine, endLine, silent)
-      if (!result) return false // If it is not a blockquote, we should return false
+      if (!result || silent) return result
 
       // Last token expected to be blockquote_close if it is not silent and successful
       const tokens = state.tokens
       const lastToken = tokens[tokens.length - 1 /* array length */]
-      // If it was silent or not successful, we should return the result
+      // The original rule must have emitted a complete blockquote.
       if (lastToken.type !== 'blockquote_close') return result
 
-      // At this point we are sure that it is a blockquote
-      // We should check if it is an alert
-      let i = tokens.length - 1 /* array length */ - 1 /* blockquote_close */
-      for (;; i--) {
-        const token = tokens[i]
-        if (token === null) throw new Error('Opening tag not found for blockquote!')
-        if (token.type === 'blockquote_open') break
-      }
-
-      // As we found opening tag, we should check if it is an alert
-      // Match alert type checks if "inline" token matches the alert syntax
+      // Expect a paragraph containing the marker at the start of this quote.
+      if (tokens[i + 1].type !== 'paragraph_open') return result
       const inlineToken = tokens[i + 2]
-      const alertType = matchAlertType(inlineToken)
+      const hasFollowingBlock = tokens[i + 4] !== lastToken
+      const alertType = matchAlertType(inlineToken, hasFollowingBlock)
       if (alertType === null) return result
 
-      // As we are sure that it is an alert, we should remove the [!INFO] from the content
-      inlineToken.content = inlineToken.content.split('\n').slice(1).join('\n')
+      if (inlineToken.content.includes('\n')) {
+        inlineToken.content = inlineToken.content.split('\n').slice(1).join('\n')
+      } else {
+        // Remove paragraph_open, the standalone marker and paragraph_close.
+        tokens.splice(i + 1, 3)
+      }
 
       // And we should put identifiers to both opening and closing tags
       // to check if it is an alert or not when rendering

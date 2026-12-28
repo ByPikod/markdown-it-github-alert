@@ -8,6 +8,14 @@ import { AlertType, alertTypeToString } from './alert_type'
 // Can be run with `npm test`
 // or with `npx jest`
 describe('Test alert syntax', () => {
+  it('allows a blank quoted line between the marker and the body', () => {
+    const md = new MarkdownIt().use(alertPlugin)
+    expect(md.render('> [!NOTE]  \n>\n> Hello')).toBe(
+      renderOpening(AlertType.NOTE) + '<p>Hello</p>\n' + renderClosing()
+    )
+    expect(md.render('> [!NOTE]')).toContain('<blockquote>')
+  })
+
   it('Render test', () => {
     const md = new MarkdownIt()
     md.use(alertPlugin)

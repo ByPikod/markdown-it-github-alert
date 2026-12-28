@@ -8,15 +8,16 @@ export const REGEXP_ALERT = /^\[[!](note|warning|important|caution|tip)\]$/
  * If the token is not an alert token, null is returned.
  *
  * @param token Token to check
+ * @param hasFollowingBlock Whether another block follows in the quote
  * @returns Alert type or null if not an alert token
  */
-export function matchAlertType(token: Token): AlertType | null {
+export function matchAlertType(token: Token, hasFollowingBlock = false): AlertType | null {
   // Only look for inline tokens
   if (token === undefined || token.type !== 'inline') return null
 
-  // Content must be at least 2 lines
+  // A blank quoted line can put the body in a separate block.
   const lines = token.content.split('\n')
-  if (lines.length <= 1) return null
+  if (lines.length <= 1 && !hasFollowingBlock) return null
 
   // First line must start with [!
   let firstLine = lines[0]
